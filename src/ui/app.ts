@@ -308,9 +308,11 @@ function drawWave(root: HTMLElement, s: Signal, env: Signal): void {
   const mid = h / 2;
   const n = s.samples.length;
 
-  let peak = 1e-9;
-  for (let i = 0; i < n; i += 1) peak = Math.max(peak, Math.abs(s.samples[i]));
-  const scaleY = (mid - pad) / peak;
+  // Fixed full-scale reference so the drawn height reflects the actual amplitude:
+  // lowering the amplitude shrinks the waveform, while changing the frequency only
+  // changes how many cycles fit, not the height.
+  const ref = 1;
+  const scaleY = (mid - pad) / ref;
 
   // zero line
   ctx.strokeStyle = LINE;
