@@ -1,31 +1,111 @@
-# audio-dsp
+<h1 align="center">audio-dsp</h1>
 
-An audio DSP envelope analyzer built from scratch in TypeScript: accumulated
-energy, RMS over sliding windows, ADSR envelope segmentation and a from-scratch
-FFT, with an interactive view. No numerical or audio libraries.
+<p align="center">
+  An audio signal analyzer built from scratch in TypeScript: oscillators, an RMS
+  envelope follower, automatic ADSR segmentation and a radix-2 FFT, with an interactive
+  browser dashboard that ties them together.
+</p>
 
-Part of a set of applied calculus tools alongside a numerical integration engine
-and a telemetry/throughput analyzer.
+<p align="center">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&logoColor=white">
+  <img alt="Vite" src="https://img.shields.io/badge/Vite-5-646cff?logo=vite&logoColor=white">
+  <img alt="Vitest" src="https://img.shields.io/badge/tested%20with-Vitest-6da03f?logo=vitest&logoColor=white">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-44%20passing-34d3b4">
+  <img alt="No dependencies" src="https://img.shields.io/badge/runtime%20deps-0-7c93ff">
+  <img alt="License" src="https://img.shields.io/badge/license-MIT-8b93a7">
+</p>
 
-## Status
+<p align="center">
+  <img width="90%" src="assets/dashboard.gif" alt="The audio-dsp dashboard: waveform with RMS envelope, ADSR phases, and FFT spectrum.">
+</p>
 
-Phase 0 (foundation) is in place: the TypeScript + Vite + Vitest toolchain, a
-seedable RNG for reproducible generated audio, and the core signal types. See
-`docs/ROADMAP.md` for the plan.
+## What it does
+
+audio-dsp takes a signal apart the way an audio engineer would: it measures how loud
+it is over time, splits a note into its attack, decay, sustain and release phases, and
+shows which frequencies it contains. Everything is written from first principles with
+no audio or math libraries at runtime, so each step is readable and tested.
+
+- Generate test material: sine, square, sawtooth and triangle oscillators, white noise,
+  plus mixing and scaling.
+- Measure loudness: energy, average power, RMS, decibels, and a sliding RMS envelope
+  computed in O(n) with a prefix sum of squares.
+- Shape and read notes: synthesize an ADSR envelope, apply it to a tone, and segment an
+  arbitrary amplitude envelope back into its four phases.
+- See the spectrum: a radix-2 Cooley-Tukey FFT with windowing (Hann, Hamming, Blackman)
+  and a one-sided magnitude spectrum.
+
+## Gallery
+
+<p align="center">
+  <img width="90%" src="assets/waveform.gif" alt="Waveform with its RMS envelope, across sawtooth, square and sine tones.">
+</p>
+<p align="center"><em>The signal (indigo) with its RMS envelope (teal) mirrored around the center.</em></p>
+
+<p align="center">
+  <img width="90%" src="assets/adsr.gif" alt="RMS envelope with detected attack, decay, sustain and release bands as the sustain level sweeps.">
+</p>
+<p align="center"><em>Automatic ADSR segmentation: the four phases detected from the envelope as the sustain level changes.</em></p>
+
+<p align="center">
+  <img width="90%" src="assets/spectrum.gif" alt="FFT magnitude spectrum of a sawtooth as its fundamental frequency sweeps.">
+</p>
+<p align="center"><em>The FFT magnitude spectrum, with the harmonic stack of a sawtooth and a marker on the dominant frequency.</em></p>
+
+## How it works
+
+| Stage | Approach |
+| --- | --- |
+| Oscillators | Direct synthesis of sine, square, sawtooth and triangle from the fractional phase at each sample. |
+| Energy and power | Energy as the integral of the squared signal; average power is the mean square; RMS is its square root. |
+| RMS envelope | A prefix sum of squares gives any window's RMS in O(1), so the whole envelope is O(n) regardless of window size. |
+| ADSR synthesis | Piecewise-linear attack, decay, sustain hold and release shaped into an amplitude envelope. |
+| ADSR detection | Peak and silence crossings locate onset and offset; the sustain level is the median of the central region; decay and release boundaries follow from it. |
+| FFT | Iterative radix-2 Cooley-Tukey with a bit-reversal permutation and butterfly stages, O(n log n), with an inverse transform. |
+| Spectrum | Windowing to reduce leakage, zero-padding to a power of two, then the one-sided magnitude per bin. |
+
+## Project structure
+
+```
+src/
+  core/
+    types.ts        Signal type and helpers
+    generators.ts   oscillators, noise, mix, scale
+    energy.ts       energy, power, RMS, decibels
+    rms.ts          sliding RMS envelope (prefix sum of squares)
+    adsr.ts         envelope follower, ADSR synthesis and segmentation
+    spectrum.ts     windows and the magnitude spectrum
+  math/
+    fft.ts          radix-2 Cooley-Tukey FFT and inverse
+    random.ts       seedable RNG for reproducible noise
+  ui/
+    app.ts          interactive dashboard
+    pipeline.ts     UI-facing helpers over the engine
+    style.css       dashboard theme
+tests/              Vitest suites for every core module
+scripts/
+  render_gifs.py    renders the README gallery
+```
 
 ## Getting started
 
-Requires Node.js 20 or newer.
+```bash
+npm install
+npm run dev        # interactive dashboard at the printed URL
+npm test           # run the Vitest suites
+npm run build      # typecheck and production build
+```
 
-    npm install
-    npm run dev        # start the demo at http://localhost:5173
+## Rendering the gallery
 
-Development tasks:
+The GIFs above are generated by a Python script that reimplements the engine's math and
+draws the views in the UI's visual language.
 
-    npm test           # run the test suite
-    npm run typecheck
-    npm run build
+```bash
+pip install cairocffi numpy      # ffmpeg must be installed
+python3 scripts/render_gifs.py   # writes assets/*.gif
+```
 
 ## License
 
-MIT. See `LICENSE`.
+MIT
